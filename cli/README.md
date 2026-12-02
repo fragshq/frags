@@ -39,15 +39,23 @@ The CLI can be configured using the following environment variables:
 
 ### Ollama Configuration
 -   `OLLAMA_BASE_URL`: The base URL for your Ollama instance (e.g., `http://localhost:11434`).
--   `NUM_PREDICT`: The number of tokens to predict.
+-   `NUM_PREDICT`: The maximum number of tokens the model may generate per response, thinking included.
+    Used by Ollama (`num_predict`) and Anthropic (`max_tokens`). Defaults to 10000.
 
 ### ChatGPT Configuration
 -   `CHATGPT_API_KEY`: Your OpenAI API key.
 -   `CHATGPT_BASE_URL`: The base URL for the ChatGPT API, usually `https://api.openai.com/v1`.
+-   `CHATGPT_AUTH_MODE`: How the API key is sent. `openai` (default) uses `Authorization: Bearer <key>`;
+    `azure` uses `api-key: <key>`, as expected by Azure OpenAI. For Azure, set `CHATGPT_BASE_URL` to
+    `https://<resource>.openai.azure.com/openai/v1` and `MODEL` to your deployment name.
 
 ### Model & Runner Configuration
 -   `MODEL`: The specific model to use (e.g., `gemini-2.5-flash` for Gemini, `qwen3:latest` for Ollama).
--   `TEMPERATURE`, `TOP_K`, `TOP_P`: Model-specific parameters to control creativity and randomness.
+-   `TEMPERATURE`, `TOP_K`, `TOP_P`: Sampling parameters that control randomness. They default to `0`, which means
+    "not sent": the provider's or model's own default applies. Leave them at `0` for current Anthropic models, which
+    reject these parameters, and for Gemini 3+ models, for which Google recommends the default temperature (1.0);
+    tune `THINKING_LEVEL` instead. With Ollama, a model whose Modelfile sets no sampling parameters runs at Ollama's
+    defaults (temperature 0.8); set `TEMPERATURE` (e.g. `0.2`) for more consistent extractions.
 -   `PARALLEL_WORKERS`: The number of parallel workers to use for processing. Defaults to 1.
 
 ### Example `.env` file:
@@ -68,6 +76,7 @@ OLLAMA_BASE_URL="http://localhost:11434"
 # --- ChatGPT Configuration ---
 # CHATGPT_API_KEY="your-openai-api-key"
 # CHATGPT_BASE_URL="https://api.openai.com/v1"
+# CHATGPT_AUTH_MODE="openai"   # or "azure" for Azure OpenAI
 
 # --- Model & Runner Configuration ---
 # For Gemini, e.g., "gemini-2.5-flash"
@@ -77,10 +86,11 @@ MODEL="qwen3:latest"
 
 PARALLEL_WORKERS=4
 
-# TEMPERATURE=0.3
-# TOP_K=32
-# TOP_P=1.0
-# NUM_PREDICT=1024
+# 0 = not sent, the provider's or model's default applies
+# TEMPERATURE=0
+# TOP_K=0
+# TOP_P=0
+# NUM_PREDICT=10000
 ```
 
 ## Download

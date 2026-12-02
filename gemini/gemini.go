@@ -38,10 +38,12 @@ import (
 
 const engine = "gemini"
 
-// Gemini defaults
-const temperature float32 = 0.1
-const topK float32 = 40
-const topP float32 = 0.9
+// Gemini defaults. Zero means "not sent", so the model's own defaults apply:
+// Google recommends keeping Gemini 3+ models at their default temperature (1.0),
+// as lower values can cause looping or degraded reasoning.
+const temperature float32 = 0
+const topK float32 = 0
+const topP float32 = 0
 
 const jsonContentType = "application/json"
 const textContentType = "text/plain"

@@ -50,10 +50,15 @@ type Config struct {
 	NumPredict               int     `mapstructure:"NUM_PREDICT" yaml:"NUM_PREDICT" tui:"label=Num Predict"`
 	ChatGptApiKey            string  `mapstructure:"CHATGPT_API_KEY" yaml:"CHATGPT_API_KEY" tui:"label=ChatGPT API Key"`
 	ChatGptBaseURL           string  `mapstructure:"CHATGPT_BASE_URL" yaml:"CHATGPT_BASE_URL" tui:"label=ChatGPT Base URL"`
+	ChatGptAuthMode          string  `mapstructure:"CHATGPT_AUTH_MODE" yaml:"CHATGPT_AUTH_MODE" tui:"label=ChatGPT Auth Mode,enum=openai|azure"`
 	AnthropicApiKey          string  `mapstructure:"ANTHROPIC_API_KEY" yaml:"ANTHROPIC_API_KEY" tui:"label=Anthropic API Key"`
 	ThinkingLevel            string  `mapstructure:"THINKING_LEVEL" yaml:"THINKING_LEVEL" tui:"label=Thinking Level,enum=LOW|MEDIUM|HIGH"`
 	OauthDisabled            bool    `mapstructure:"OAUTH_DISABLED" yaml:"OAUTH_DISABLED" tui:"label=OAuth Disabled"`
 }
+
+// defaultNumPredict is the output token cap used when NUM_PREDICT is not set.
+// Anthropic rejects a zero max_tokens, so the CLI never sends one.
+const defaultNumPredict = 10000
 
 // guessAi tries to guess the AI engine based on the configuration.
 func (c Config) guessAi() string {

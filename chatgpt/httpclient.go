@@ -24,6 +24,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -35,26 +36,34 @@ type HttpClient struct {
 type Transport struct {
 	defaultRoundtripper http.RoundTripper
 	apiKey              string
+	authMode            string
 }
 
 func (t Transport) RoundTrip(req *http.Request) (*http.Response, error) {
-	req.Header.Set("Authorization", "Bearer "+t.apiKey)
+	if strings.EqualFold(t.authMode, AuthModeAzure) {
+		req.Header.Set("api-key", t.apiKey)
+	} else {
+		req.Header.Set("Authorization", "Bearer "+t.apiKey)
+	}
 	return t.defaultRoundtripper.RoundTrip(req)
 }
 
-func NewTransport(apiKey string) *Transport {
+// NewTransport creates a Transport that authenticates requests according to authMode
+// (AuthModeOpenAI or AuthModeAzure). An empty authMode behaves as AuthModeOpenAI.
+func NewTransport(apiKey string, authMode string) *Transport {
 	return &Transport{
 		apiKey:              apiKey,
+		authMode:            authMode,
 		defaultRoundtripper: http.DefaultTransport,
 	}
 }
 
-func NewHttpClient(baseURL string, apiKey string) *HttpClient {
+func NewHttpClient(baseURL string, apiKey string, authMode string) *HttpClient {
 	return &HttpClient{
 		baseURL: baseURL,
 		Client: http.Client{
 			Timeout:   5 * time.Minute,
-			Transport: NewTransport(apiKey),
+			Transport: NewTransport(apiKey, authMode),
 		},
 	}
 }
