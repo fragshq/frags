@@ -37,6 +37,14 @@ import (
 const defaultModel = "gpt-5"
 const engine = "chatgpt"
 
+// supported authentication modes
+const (
+	// AuthModeOpenAI sends the API key as "Authorization: Bearer <key>". This is the default.
+	AuthModeOpenAI = "openai"
+	// AuthModeAzure sends the API key as "api-key: <key>", as expected by Azure OpenAI.
+	AuthModeAzure = "azure"
+)
+
 type Ai struct {
 	apiKey       string
 	baseURL      string
@@ -51,6 +59,8 @@ type Config struct {
 	Attempts      int           `yaml:"attempts" json:"attempts"`
 	RetryDelay    time.Duration `yaml:"retryDelay" json:"retryDelay"`
 	ThinkingLevel *string       `yaml:"thinkingLevel" json:"thinkingLevel"`
+	// AuthMode selects how the API key is sent: AuthModeOpenAI (default) or AuthModeAzure
+	AuthMode string `yaml:"authMode" json:"authMode"`
 }
 
 func DefaultConfig() Config {
@@ -72,7 +82,7 @@ func NewAI(baseURL string, apiKey string, config Config) *Ai {
 		config:     config,
 		content:    make([]Message, 0),
 		Functions:  frags.ExternalFunctions{},
-		httpClient: NewHttpClient(baseURL, apiKey),
+		httpClient: NewHttpClient(baseURL, apiKey, config.AuthMode),
 	}
 }
 
