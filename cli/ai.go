@@ -71,18 +71,23 @@ func initAi() (frags.Ai, error) {
 			Model:      cfg.Model,
 			Attempts:   3,
 			RetryDelay: 3 * time.Second,
+			AuthMode:   cfg.ChatGptAuthMode,
 		}
 		if cfg.ThinkingLevel != "" {
 			gptCfg.ThinkingLevel = util.Ptr(cfg.ThinkingLevel)
 		}
 		return chatgpt.NewAI(cfg.ChatGptBaseURL, cfg.ChatGptApiKey, gptCfg), nil
 	case engineAnthropic:
+		maxTokens := cfg.NumPredict
+		if maxTokens <= 0 {
+			maxTokens = defaultNumPredict
+		}
 		return anthropic.NewAI(newAnthropicClient(), anthropic.Config{
 			Temperature: cfg.Temperature,
 			TopK:        cfg.TopK,
 			TopP:        cfg.TopP,
 			Model:       cfg.Model,
-			MaxTokens:   cfg.NumPredict,
+			MaxTokens:   maxTokens,
 			Attempts:    3,
 			RetryDelay:  3 * time.Second,
 		}), nil

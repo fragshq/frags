@@ -96,12 +96,13 @@ var defaultEnvSettings = []struct {
 	{Key: "GEMINI_SERVICE_ACCOUNT_PATH", Value: ""},
 	{Key: "CHATGPT_API_KEY", Value: ""},
 	{Key: "CHATGPT_BASE_URL", Value: "https://api.openai.com/v1"},
+	{Key: "CHATGPT_AUTH_MODE", Value: "openai"},
 	{Key: "ANTHROPIC_API_KEY", Value: ""},
 	{Key: "THINKING_LEVEL", Value: "LOW"},
-	{Key: "NUM_PREDICT", Value: "6400"},
-	{Key: "TEMPERATURE", Value: "0.2"},
-	{Key: "TOP_K", Value: "64"},
-	{Key: "TOP_P", Value: "0.95"},
+	{Key: "NUM_PREDICT", Value: "10000"},
+	{Key: "TEMPERATURE", Value: "0"},
+	{Key: "TOP_K", Value: "0"},
+	{Key: "TOP_P", Value: "0"},
 }
 
 func createDefaultEnvLines() []EnvLine {

@@ -146,3 +146,5 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.63.0 // indirect
 )
+
+replace github.com/fragshq/frags/chatgpt v1.1.0 => ../chatgpt
