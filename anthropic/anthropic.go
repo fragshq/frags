@@ -170,9 +170,6 @@ func (d *Ai) Ask(ctx *util.FragsContext, text string, sx *schema.Schema, tools f
 			if d.config.TopP > 0 {
 				params.TopP = anthropic.Float(float64(d.config.TopP))
 			}
-			if d.config.TopP > 0 {
-				params.TopP = anthropic.Float(float64(d.config.TopP))
-			}
 			params.OutputConfig = anthropic.OutputConfigParam{
 				Effort: d.config.ThinkingLevel,
 			}
