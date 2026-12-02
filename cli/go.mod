@@ -14,7 +14,7 @@ require (
 	github.com/fragshq/fml v0.3.1
 	github.com/fragshq/frags v1.0.0
 	github.com/fragshq/frags/anthropic v1.0.1
-	github.com/fragshq/frags/chatgpt v1.1.0
+	github.com/fragshq/frags/chatgpt v1.2.0
 	github.com/fragshq/frags/gemini v1.0.1
 	github.com/fragshq/frags/ollama v1.0.0
 	github.com/fragshq/fragsfunctions/data v0.9.0
@@ -146,5 +146,3 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.63.0 // indirect
 )
-
-replace github.com/fragshq/frags/chatgpt v1.1.0 => ../chatgpt
