@@ -15,6 +15,8 @@ github.com/dustin/go-humanize v1.1.0 h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2
 github.com/dustin/go-humanize v1.1.0/go.mod h1:hc1CvRkJMsgxqjmjMQF3QNRAZBwY8AXBAzKYoSX9sFI=
 github.com/expr-lang/expr v1.18.1 h1:mu6I2eTkwUgMP+Q4KgS9Ipc1CrukUpRrG9PsQYPv9js=
 github.com/expr-lang/expr v1.18.1/go.mod h1:8/vRC7+7HBzESEqt5kKpYXxrxkr31SaO8r40VO/1IT4=
+github.com/expr-lang/expr v1.18.2 h1:GKxKdrmk6zPdYUPR4jgQgkKSuoKcZRv0RWd9njNFbrc=
+github.com/expr-lang/expr v1.18.2/go.mod h1:8/vRC7+7HBzESEqt5kKpYXxrxkr31SaO8r40VO/1IT4=
 github.com/fragshq/doauth v0.0.0-20261026135824-8ac913fdf386 h1:Oq9Tn89BMoSYY7m7e1XEubpkB1C4WSsTWYhKuZOycic=
 github.com/fragshq/doauth v0.0.0-20261026135824-8ac913fdf386/go.mod h1:DYhYU5v/g45OZaPeMGebSaqk0cHJ9LJIdbNAQ5arOms=
 github.com/fragshq/sesat2 v0.0.0-20260827100353-fe1285f5e381 h1:qP4W/vHZmSXwH39YnyB8S5YMMmkeuSsVpSWNJSvxsio=

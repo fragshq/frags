@@ -6,7 +6,7 @@ require (
 	github.com/avast/retry-go/v5 v5.1.1
 	github.com/blues/jsonata-go v1.5.4
 	github.com/dop251/goja v0.0.0-20261125210501-5e92a7e24d0c
-	github.com/expr-lang/expr v1.18.1
+	github.com/expr-lang/expr v1.18.2
 	github.com/fragshq/doauth v0.0.0-20261026135824-8ac913fdf386
 	github.com/fragshq/sesat2 v0.0.0-20260827100353-fe1285f5e381
 	github.com/fragshq/zealql v0.0.0-20261125163104-0eca2fd5c33b
