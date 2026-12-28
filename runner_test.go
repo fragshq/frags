@@ -26,7 +26,9 @@ import (
 
 	"github.com/fragshq/frags/resources"
 	"github.com/fragshq/frags/util"
+	"github.com/fragshq/zealql"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRunner_Run(t *testing.T) {
@@ -59,6 +61,24 @@ func TestRunner_RunDependenciesAndContext(t *testing.T) {
 	assert.Contains(t, out["summary"], "animal1")
 	_, ok := out["nop"]
 	assert.False(t, ok)
+}
+
+func TestRunner_ListQueuedPreservesOrder(t *testing.T) {
+	mgr := NewSessionManager()
+	err := mgr.FromYAML([]byte(`
+sessions:
+  e: {}
+  b: {}
+  d: {}
+  a: {}
+  c: {}
+`))
+	assert.Nil(t, err)
+	runner := NewRunner(mgr, resources.NewDummyResourceLoader(), NewDummyAi())
+	runner.SetStatus("d", committedSessionStatus)
+	for i := 0; i < 20; i++ {
+		assert.Equal(t, []string{"e", "b", "a", "c"}, runner.ListQueued().Order)
+	}
 }
 
 func TestRunner_LoadSessionResource(t *testing.T) {
@@ -114,4 +134,52 @@ func TestRunner_RunAllFunctionCalls(t *testing.T) {
 	_, err = runner.RunAllFunctionCallers(util.NewFragsContext(time.Minute), fcs, runner.newEvalScope(), outVars)
 	assert.NoError(t, err)
 	assert.Equal(t, map[string]any{"f1": "val1", "f2": "val2 + val1"}, outVars)
+}
+
+func TestRunner_PreCallInDb(t *testing.T) {
+	run := func(t *testing.T, db *zealql.Database, tableName *string, global bool) (int, error) {
+		calls := 0
+		fc := FunctionCallers{{Name: "seed", Var: tableName, In: util.Ptr(DbFunctionCallDestination),
+			Func: func(_ *util.FragsContext, _ map[string]any) (any, error) {
+				calls++
+				return []any{map[string]any{"name": "Alice"}, map[string]any{"name": "Bob"}}, nil
+			}}}
+		sm := NewSessionManager()
+		sm.Sessions = NewSessions()
+		s := Session{Prompt: "hello"}
+		if global {
+			sm.PreCalls = fc
+		} else {
+			s.PreCalls = fc
+		}
+		sm.Sessions.Set("s1", s)
+		opts := []RunnerOption{}
+		if db != nil {
+			opts = append(opts, WithInternalDatabase(db))
+		}
+		r := NewRunner(sm, resources.NewDummyResourceLoader(), NewDummyAi(), opts...)
+		_, err := r.Run(util.NewFragsContext(time.Minute), nil)
+		return calls, err
+	}
+	for name, global := range map[string]bool{"session": false, "global": true} {
+		t.Run(name, func(t *testing.T) {
+			db, err := zealql.NewDatabase()
+			require.NoError(t, err)
+			defer func() { _ = db.Close() }()
+
+			_, err = run(t, db, util.Ptr("users"), global)
+			require.NoError(t, err)
+			rows, err := db.Query("SELECT name FROM users ORDER BY name")
+			require.NoError(t, err)
+			assert.Equal(t, []map[string]any{{"name": "Alice"}, {"name": "Bob"}}, rows)
+
+			calls, err := run(t, db, nil, global)
+			assert.Error(t, err)
+			assert.Zero(t, calls)
+
+			calls, err = run(t, nil, util.Ptr("users"), global)
+			assert.Error(t, err)
+			assert.Zero(t, calls)
+		})
+	}
 }

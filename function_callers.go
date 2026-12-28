@@ -19,6 +19,7 @@ package frags
 
 import (
 	"encoding/json"
+	"fmt"
 
 	"github.com/fragshq/frags/evaluators"
 	"github.com/fragshq/frags/scoper"
@@ -44,7 +45,7 @@ type FunctionCaller struct {
 	Code        *string                    `yaml:"code" json:"code"`
 	Args        map[string]any             `yaml:"args" json:"args"`
 	Description *string                    `yaml:"description" json:"description"`
-	In          *FunctionCallDestination   `yaml:"in" json:"in" validate:"omitempty,oneof=ai vars context"`
+	In          *FunctionCallDestination   `yaml:"in" json:"in" validate:"omitempty,oneof=ai vars context db"`
 	Var         *string                    `yaml:"var" json:"var"`
 	Func        FunctionCallerCallbackFunc `yaml:"-" json:"-"`
 }
@@ -74,6 +75,10 @@ func (r *Runner) RunAllFunctionCallers(ctx *util.FragsContext, fc FunctionCaller
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
+		// checking this before running the function, as the function may have side effects
+		if err := r.checkDbDestination(c); err != nil {
+			return nil, err
+		}
 		varName := c.Name + "_" + uuid.NewString()
 		if c.Var != nil {
 			varName = *c.Var
@@ -97,16 +102,29 @@ func (r *Runner) RunAllFunctionCallers(ctx *util.FragsContext, fc FunctionCaller
 				return nil, err
 			}
 		case DbFunctionCallDestination:
-			if r.db != nil {
-				if _, err := r.db.Insert(varName, value); err != nil {
-					return nil, err
-				}
+			if _, err := r.db.Insert(varName, value); err != nil {
+				return nil, fmt.Errorf("failed to store the output of %s in table %s: %w", c.Name, varName, err)
 			}
 		default:
 			callsNode.AppendChild(preCallCtx(c, vx[varName]))
 		}
 	}
 	return callsNode, nil
+}
+
+// checkDbDestination verifies that a function call directed to the internal database can be stored: the database must be
+// available, and var must be set, as it is the table name.
+func (r *Runner) checkDbDestination(c FunctionCaller) error {
+	if c.In == nil || *c.In != DbFunctionCallDestination {
+		return nil
+	}
+	if r.db == nil {
+		return fmt.Errorf("function call %s stores its output in the internal database, but no database is configured", c.Name)
+	}
+	if c.Var == nil || *c.Var == "" {
+		return fmt.Errorf("function call %s stores its output in the internal database, so var (the table name) is required", c.Name)
+	}
+	return nil
 }
 
 // runFunctionCaller runs a FunctionCaller object, evaluating the arguments if needed.

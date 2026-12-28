@@ -417,9 +417,10 @@ func (r *Runner) runSession(ctx *util.FragsContext, sessionID string, session Se
 // ListQueued returns a list of queued sessions
 func (r *Runner) ListQueued() Sessions {
 	sessions := NewSessions()
-	for k, v := range r.status.Iter() {
-		if v == queuedSessionStatus {
-			sessions.Set(k, r.sessionManager.Sessions.Get(k))
+	// iterating over the session manager's sessions (rather than the status map) preserves declaration order
+	for k, s := range r.sessionManager.Sessions.Iter() {
+		if status, ok := r.status.Load(k); ok && status == queuedSessionStatus {
+			sessions.Set(k, s)
 		}
 	}
 	return sessions

@@ -312,14 +312,18 @@ definitions:
           * `ai`: is the default, and means the function output will be dumped in the AI context.
           * `vars`: the function output will be set as a variable
           * `context`: the function output will be set as a field in the output object. This is rarely used
+          * `db`: the function output, which must be a list of objects, will be stored in a table of the internal
+            database. Tables are shared by all sessions, and storing into an existing table adds rows to it
         enum:
           - ai
           - vars
           - context
+          - db
       var:
         description: |-
           * if `in` is `vars`, this is the name of the variable that will hold the function output.
           * if `in` is `context`, this is the name of the output object field that will hold the function output.
+          * if `in` is `db`, this is the name of the table that will hold the function output. Required in this case
         type: string
     required:
       - name
