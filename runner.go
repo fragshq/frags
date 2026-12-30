@@ -44,8 +44,7 @@ type ExportableRunner interface {
 	ScriptEngine() ScriptEngine
 	Logger() *log.StreamerLogger
 	DB() *zealql.Database
-	ArrayOffload() bool
-	ArrayOffloadMinRows() int
+	ArrayOffload() (minRows int, enabled bool)
 }
 
 // Runner is a struct that runs a session manager.
@@ -69,11 +68,7 @@ type Runner struct {
 	ExternalFunctions ExternalFunctions
 	ToolsDefinitions  ToolDefinitions
 	db                *zealql.Database
-	// arrayOffload enables moving the arrays returned to the LLM to the internal database (see WithArrayOffload).
-	arrayOffload bool
-	// arrayOffloadMinRows is the minimum number of rows an array must have to be offloaded (see
-	// WithArrayOffloadMinRows).
-	arrayOffloadMinRows int
+	arrayOffload      arrayOffloadSettings
 }
 
 // SessionStatus is the status of a session.
@@ -118,11 +113,7 @@ type RunnerOptions struct {
 	externalFunctions ExternalFunctions
 	toolsDefinitions  ToolDefinitions
 	db                *zealql.Database
-	// arrayOffload enables moving the arrays returned to the LLM to the internal database (see WithArrayOffload).
-	arrayOffload bool
-	// arrayOffloadMinRows is the minimum number of rows an array must have to be offloaded (see
-	// WithArrayOffloadMinRows).
-	arrayOffloadMinRows int
+	arrayOffload      arrayOffloadSettings
 }
 
 // RunnerOption is an option for the runner.
@@ -166,23 +157,30 @@ func WithInternalDatabase(db *zealql.Database) RunnerOption {
 	}
 }
 
-// WithArrayOffload enables array offload: when a function called by the LLM returns an array of objects with enough rows
-// (see WithArrayOffloadMinRows), the array is stored in the internal database, and the LLM receives a receipt it can use
-// to query the data. Disabled by default. It requires an internal database (see WithInternalDatabase), and only applies
-// when the LLM has access to a function that can query it (see ExternalFunction.QueriesInternalDb).
-func WithArrayOffload() RunnerOption {
-	return func(o *RunnerOptions) {
-		o.arrayOffload = true
+// WithArrayOffload enables array offload: when a function called by the LLM returns an array of objects with at least
+// minRows rows, the array is stored in the internal database, and the LLM receives a receipt it can use to query the
+// data. Disabled by default. It requires an internal database (see WithInternalDatabase), and only applies when the LLM
+// has access to a function that can query it (see ExternalFunction.QueriesInternalDb).
+//
+// If minRows is zero or negative, DefaultArrayOffloadMinRows is used. Rows are counted, rather than bytes, because
+// querying the data is only useful when there are rows to filter, sort or aggregate: a few large elements would be read
+// in full anyway.
+//
+// The tables of the offloaded arrays are temporary: they are dropped when the pre-prompts of the session iteration are
+// over. To share data across sessions, store it in the internal database with a pre-call.
+//
+// Only pre-prompts have access to tools, so the prompt can't query the offloaded data: it can only rely on what the
+// pre-prompts have read. If they did not read everything the prompt needs, the LLM may make up the missing values.
+// When autoPrePrompt is true, sessions in which an array was offloaded run an additional pre-prompt, right before the
+// prompt, asking the LLM to read any missing data the prompt and the session schema need. This costs at least one more
+// LLM request, only in those sessions. It greatly reduces the risk, but the most reliable solution is for the plan's
+// pre-prompts to explicitly mention the data the prompt needs. When false, that is the only safeguard.
+func WithArrayOffload(minRows int, autoPrePrompt bool) RunnerOption {
+	if minRows <= 0 {
+		minRows = DefaultArrayOffloadMinRows
 	}
-}
-
-// WithArrayOffloadMinRows sets the minimum number of rows an array must have to be offloaded. Defaults to
-// DefaultArrayOffloadMinRows. Rows are counted, rather than bytes, because querying the data is only useful when there
-// are rows to filter, sort or aggregate: a few large elements would be read in full anyway. It has no effect unless
-// WithArrayOffload is used.
-func WithArrayOffloadMinRows(rows int) RunnerOption {
 	return func(o *RunnerOptions) {
-		o.arrayOffloadMinRows = rows
+		o.arrayOffload = arrayOffloadSettings{enabled: true, minRows: minRows, autoPrePrompt: autoPrePrompt}
 	}
 }
 
@@ -193,7 +191,6 @@ func NewRunner(sessionManager SessionManager, resourceLoader resources.ResourceL
 		logger: log.NewStreamerLogger(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
 			Level: slog.LevelDebug,
 		})), nil, log.DebugChannelLevel),
-		arrayOffloadMinRows: DefaultArrayOffloadMinRows,
 	}
 	for _, opt := range options {
 		opt(&opts)
@@ -203,22 +200,21 @@ func NewRunner(sessionManager SessionManager, resourceLoader resources.ResourceL
 		status.Store(k, queuedSessionStatus)
 	}
 	return Runner{
-		sessionManager:      sessionManager,
-		status:              status,
-		resourceLoader:      resourceLoader,
-		ai:                  ai,
-		marshalingMutex:     sync.Mutex{},
-		statusMutex:         sync.Mutex{},
-		sessionWorkers:      opts.sessionWorkers,
-		logger:              opts.logger,
-		kFormat:             opts.kFormat,
-		scriptEngine:        opts.scriptEngine,
-		ExternalFunctions:   opts.externalFunctions,
-		ToolsDefinitions:    opts.toolsDefinitions,
-		vars:                initVars(),
-		db:                  opts.db,
-		arrayOffloadMinRows: opts.arrayOffloadMinRows,
-		arrayOffload:        opts.arrayOffload,
+		sessionManager:    sessionManager,
+		status:            status,
+		resourceLoader:    resourceLoader,
+		ai:                ai,
+		marshalingMutex:   sync.Mutex{},
+		statusMutex:       sync.Mutex{},
+		sessionWorkers:    opts.sessionWorkers,
+		logger:            opts.logger,
+		kFormat:           opts.kFormat,
+		scriptEngine:      opts.scriptEngine,
+		ExternalFunctions: opts.externalFunctions,
+		ToolsDefinitions:  opts.toolsDefinitions,
+		vars:              initVars(),
+		db:                opts.db,
+		arrayOffload:      opts.arrayOffload,
 	}
 }
 
@@ -442,7 +438,16 @@ func (r *Runner) runSession(ctx *util.FragsContext, sessionID string, session Se
 			// we reset localResources because they've already been introduced in the context by the first prePrompt.
 			// The prompt would need to include them only if the prePrompt was not present.
 			localResources = make(resources.ResourceDataItems, 0)
-			if err := r.runPrePrompts(ctx, ai, sessionID, session, itIdx, scope, aiContext, ppResources); err != nil {
+			// the LLM calls the tools through this runner, so it's where we find out whether any array was offloaded
+			// during the pre-prompts of this very iteration.
+			offloads := &offloadTracker{ExportableRunner: r}
+			err := r.runPrePrompts(ctx, ai, sessionID, session, itIdx, scope, aiContext, ppResources, offloads)
+			if err == nil {
+				err = r.runOffloadPrePrompt(ctx, ai, sessionID, session, itIdx, scope, offloads)
+			}
+			// the prompt has no access to tools, so from here on nothing can query the offloaded arrays
+			offloads.dropTables()
+			if err != nil {
 				return err
 			}
 		}
@@ -467,7 +472,8 @@ func (r *Runner) ListQueued() Sessions {
 }
 
 func (r *Runner) runPrePrompts(ctx *util.FragsContext, ai Ai, sessionID string, session Session, iteratorIdx int,
-	scope evaluators.EvalScope, preCallContext *scoper.KnowledgeNode, resources resources.ResourceDataItems) error {
+	scope evaluators.EvalScope, preCallContext *scoper.KnowledgeNode, resources resources.ResourceDataItems,
+	toolsRunner ExportableRunner) error {
 	r.logger.Info(log.NewEvent(log.StartEventType, log.PrePromptComponent).WithSession(sessionID).WithIteration(iteratorIdx))
 	// a PrePrompt is a special prompt that runs before the first phase of the session, if present. This kind
 	// of prompt does not convert to structured data (doesn't have a schema), and its sole purpose is to enrich
@@ -489,7 +495,7 @@ func (r *Runner) runPrePrompts(ctx *util.FragsContext, ai Ai, sessionID string, 
 	if err = util.Retry(ctx, session.Attempts, func() error {
 		tools := ToolDefinitions{}
 		tools = append(tools, session.Tools...)
-		_, err := ai.Ask(ctx, prePrompt, nil, tools, r, resources...)
+		_, err := ai.Ask(ctx, prePrompt, nil, tools, toolsRunner, resources...)
 		if err != nil {
 			r.logger.Err(log.NewEvent(log.ErrorEventType, log.PrePromptComponent).WithMessage("error asking pre-prompt").
 				WithSession(sessionID).WithErr(err).WithIteration(iteratorIdx))
@@ -504,7 +510,7 @@ func (r *Runner) runPrePrompts(ctx *util.FragsContext, ai Ai, sessionID string, 
 	// we run the remaining prePrompts, if any.
 	for _, pp := range prePrompts[1:] {
 		if err = util.Retry(ctx, session.Attempts, func() error {
-			_, err := ai.Ask(ctx, pp, nil, session.Tools, r, resources...)
+			_, err := ai.Ask(ctx, pp, nil, session.Tools, toolsRunner, resources...)
 			if err != nil {
 				r.logger.Err(log.NewEvent(log.ErrorEventType, log.PrePromptComponent).
 					WithMessage("error asking pre-prompt").WithSession(sessionID).WithErr(err).
@@ -803,13 +809,8 @@ func (r *Runner) DB() *zealql.Database {
 	return r.db
 }
 
-// ArrayOffload returns true if array offload is enabled (see WithArrayOffload).
-func (r *Runner) ArrayOffload() bool {
-	return r.arrayOffload
-}
-
-// ArrayOffloadMinRows returns the minimum number of rows an array must have to be offloaded (see
-// WithArrayOffloadMinRows).
-func (r *Runner) ArrayOffloadMinRows() int {
-	return r.arrayOffloadMinRows
+// ArrayOffload returns whether array offload is enabled, and the minimum number of rows an array must have to be
+// offloaded (see WithArrayOffload).
+func (r *Runner) ArrayOffload() (minRows int, enabled bool) {
+	return r.arrayOffload.minRows, r.arrayOffload.enabled
 }

@@ -124,8 +124,8 @@ github.com/fragshq/fragsfunctions/postgres v0.10.0 h1:RJSj+HcH+31kje4jSn2t38Ef7b
 github.com/fragshq/fragsfunctions/postgres v0.10.0/go.mod h1:T7cWXDJAK1G6wweCF7UB4wnHjkPOi75pvUeBz5f3l+8=
 github.com/fragshq/sesat2 v0.0.0-20260827100353-fe1285f5e381 h1:qP4W/vHZmSXwH39YnyB8S5YMMmkeuSsVpSWNJSvxsio=
 github.com/fragshq/sesat2 v0.0.0-20260827100353-fe1285f5e381/go.mod h1:xrP7R7yiSuv2B4Ij07MFdyq7VlRQSZ8hSQFnvmMQBn8=
-github.com/fragshq/zealql v0.0.0-20261230083414-171d016d42f6 h1:7dEHa6l6elq+NaKuHeGc1wtlT2PaPi0uTzD6ZDyUWl0=
-github.com/fragshq/zealql v0.0.0-20261230083414-171d016d42f6/go.mod h1:EnD24K7uzqjE+zHaBBwccXiKg4rztaRUq8fgnrcAEaY=
+github.com/fragshq/zealql v0.0.0-20261230124728-7dc2f930c7fa h1:TrSPA6pJRXxMeKv6lS+ra9rWG96+hjlwaFO8weoOows=
+github.com/fragshq/zealql v0.0.0-20261230124728-7dc2f930c7fa/go.mod h1:EnD24K7uzqjE+zHaBBwccXiKg4rztaRUq8fgnrcAEaY=
 github.com/frankban/quicktest v1.14.6 h1:7Xjx+VpznH+oBnejlPUj8oUpdxnVs4f8XU8WnHkI4W8=
 github.com/frankban/quicktest v1.14.6/go.mod h1:4ptaffx2x8+WTWXmUCuVU6aPUX1/Mz7zb5vbUoiM6w0=
 github.com/fsnotify/fsnotify v1.9.0 h1:2Ml+OJNzbYCTzsxtv8vKSFD9PbJjmhYF14k/jKC7S9k=

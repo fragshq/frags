@@ -22,7 +22,7 @@ require (
 	github.com/fragshq/fragsfunctions/http v0.10.0
 	github.com/fragshq/fragsfunctions/postgres v0.10.0
 	github.com/fragshq/sesat2 v0.0.0-20260827100353-fe1285f5e381
-	github.com/fragshq/zealql v0.0.0-20261230083414-171d016d42f6
+	github.com/fragshq/zealql v0.0.0-20261230124728-7dc2f930c7fa
 	github.com/google/jsonschema-go v0.4.4
 	github.com/labstack/echo/v4 v4.16.6
 	github.com/mattn/go-isatty v0.0.24

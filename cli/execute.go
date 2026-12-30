@@ -91,8 +91,7 @@ func execute(ctx *util.FragsContext, sm frags.SessionManager, paramsMap map[stri
 		frags.WithExternalFunctions(functions),
 		frags.WithToolsDefinitions(definitions),
 		frags.WithInternalDatabase(db),
-		frags.WithArrayOffload(),
-		frags.WithArrayOffloadMinRows(5),
+		frags.WithArrayOffload(5, true),
 	)
 	// execute
 	return runner.Run(ctx, paramsMap)
