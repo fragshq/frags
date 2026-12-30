@@ -33,13 +33,18 @@ import (
 // ToolsCollection is the MCP server or collection that contains the function.
 // Description is the function description
 // Schema is the input schema for the function.
+// QueriesInternalDb declares that this function can run queries against the runner internal database (see
+// WithInternalDatabase). It is set by whoever defines the function, as the library has no other way to know what a
+// function does. When a function with this flag is exposed to the LLM, the LLM is able to read data stored in the
+// internal database, so arrays can be stored there instead of being returned in full (see WithArrayOffload).
 type ExternalFunction struct {
-	Func         func(ctx *util.FragsContext, data map[string]any) (any, error) `yaml:"-"`
-	Name         string                                                         `yaml:"name"`
-	Collection   string                                                         `yaml:"collection"`
-	Description  string                                                         `yaml:"description"`
-	Schema       *schema.Schema                                                 `yaml:"schema"`
-	OutputSchema *schema.Schema                                                 `yaml:"outputSchema"`
+	Func              func(ctx *util.FragsContext, data map[string]any) (any, error) `yaml:"-"`
+	Name              string                                                         `yaml:"name"`
+	Collection        string                                                         `yaml:"collection"`
+	Description       string                                                         `yaml:"description"`
+	Schema            *schema.Schema                                                 `yaml:"schema"`
+	OutputSchema      *schema.Schema                                                 `yaml:"outputSchema"`
+	QueriesInternalDb bool                                                           `yaml:"-"`
 }
 
 func (f ExternalFunction) String() string {

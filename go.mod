@@ -1,6 +1,6 @@
 module github.com/fragshq/frags
 
-go 1.26.0
+go 1.26.12
 
 require (
 	github.com/avast/retry-go/v5 v5.1.1
@@ -9,7 +9,7 @@ require (
 	github.com/expr-lang/expr v1.18.2
 	github.com/fragshq/doauth v0.0.0-20261026135824-8ac913fdf386
 	github.com/fragshq/sesat2 v0.0.0-20260827100353-fe1285f5e381
-	github.com/fragshq/zealql v0.0.0-20261125163104-0eca2fd5c33b
+	github.com/fragshq/zealql v0.0.0-20261230083414-171d016d42f6
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/go-viper/mapstructure/v2 v2.5.0
 	github.com/google/uuid v1.6.0
@@ -29,7 +29,7 @@ require (
 	github.com/go-playground/locales v0.14.2 // indirect
 	github.com/go-playground/universal-translator v0.18.2 // indirect
 	github.com/go-sourcemap/sourcemap v2.1.3+incompatible // indirect
-	github.com/google/jsonschema-go v0.4.3 // indirect
+	github.com/google/jsonschema-go v0.4.4 // indirect
 	github.com/google/pprof v0.0.0-20261016150608-1facf8f91b50 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
@@ -47,5 +47,5 @@ require (
 	modernc.org/libc v1.80.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
-	modernc.org/sqlite v1.63.0 // indirect
+	modernc.org/sqlite v1.64.0 // indirect
 )

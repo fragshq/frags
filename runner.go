@@ -43,6 +43,9 @@ type ExportableRunner interface {
 	RunFunction(ctx *util.FragsContext, name string, args map[string]any) (any, error)
 	ScriptEngine() ScriptEngine
 	Logger() *log.StreamerLogger
+	DB() *zealql.Database
+	ArrayOffload() bool
+	ArrayOffloadMinRows() int
 }
 
 // Runner is a struct that runs a session manager.
@@ -66,6 +69,11 @@ type Runner struct {
 	ExternalFunctions ExternalFunctions
 	ToolsDefinitions  ToolDefinitions
 	db                *zealql.Database
+	// arrayOffload enables moving the arrays returned to the LLM to the internal database (see WithArrayOffload).
+	arrayOffload bool
+	// arrayOffloadMinRows is the minimum number of rows an array must have to be offloaded (see
+	// WithArrayOffloadMinRows).
+	arrayOffloadMinRows int
 }
 
 // SessionStatus is the status of a session.
@@ -90,6 +98,10 @@ var (
 	MaxIteratorLimit   = 100
 )
 
+// DefaultArrayOffloadMinRows is the default minimum number of rows an array must have to be offloaded to the internal
+// database (see WithArrayOffload).
+const DefaultArrayOffloadMinRows = 20
+
 // sessionTask is a message to run a session.
 type sessionTask struct {
 	id      string
@@ -106,6 +118,11 @@ type RunnerOptions struct {
 	externalFunctions ExternalFunctions
 	toolsDefinitions  ToolDefinitions
 	db                *zealql.Database
+	// arrayOffload enables moving the arrays returned to the LLM to the internal database (see WithArrayOffload).
+	arrayOffload bool
+	// arrayOffloadMinRows is the minimum number of rows an array must have to be offloaded (see
+	// WithArrayOffloadMinRows).
+	arrayOffloadMinRows int
 }
 
 // RunnerOption is an option for the runner.
@@ -149,6 +166,26 @@ func WithInternalDatabase(db *zealql.Database) RunnerOption {
 	}
 }
 
+// WithArrayOffload enables array offload: when a function called by the LLM returns an array of objects with enough rows
+// (see WithArrayOffloadMinRows), the array is stored in the internal database, and the LLM receives a receipt it can use
+// to query the data. Disabled by default. It requires an internal database (see WithInternalDatabase), and only applies
+// when the LLM has access to a function that can query it (see ExternalFunction.QueriesInternalDb).
+func WithArrayOffload() RunnerOption {
+	return func(o *RunnerOptions) {
+		o.arrayOffload = true
+	}
+}
+
+// WithArrayOffloadMinRows sets the minimum number of rows an array must have to be offloaded. Defaults to
+// DefaultArrayOffloadMinRows. Rows are counted, rather than bytes, because querying the data is only useful when there
+// are rows to filter, sort or aggregate: a few large elements would be read in full anyway. It has no effect unless
+// WithArrayOffload is used.
+func WithArrayOffloadMinRows(rows int) RunnerOption {
+	return func(o *RunnerOptions) {
+		o.arrayOffloadMinRows = rows
+	}
+}
+
 // NewRunner creates a new runner.
 func NewRunner(sessionManager SessionManager, resourceLoader resources.ResourceLoader, ai Ai, options ...RunnerOption) Runner {
 	opts := RunnerOptions{
@@ -156,6 +193,7 @@ func NewRunner(sessionManager SessionManager, resourceLoader resources.ResourceL
 		logger: log.NewStreamerLogger(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
 			Level: slog.LevelDebug,
 		})), nil, log.DebugChannelLevel),
+		arrayOffloadMinRows: DefaultArrayOffloadMinRows,
 	}
 	for _, opt := range options {
 		opt(&opts)
@@ -165,20 +203,22 @@ func NewRunner(sessionManager SessionManager, resourceLoader resources.ResourceL
 		status.Store(k, queuedSessionStatus)
 	}
 	return Runner{
-		sessionManager:    sessionManager,
-		status:            status,
-		resourceLoader:    resourceLoader,
-		ai:                ai,
-		marshalingMutex:   sync.Mutex{},
-		statusMutex:       sync.Mutex{},
-		sessionWorkers:    opts.sessionWorkers,
-		logger:            opts.logger,
-		kFormat:           opts.kFormat,
-		scriptEngine:      opts.scriptEngine,
-		ExternalFunctions: opts.externalFunctions,
-		ToolsDefinitions:  opts.toolsDefinitions,
-		vars:              initVars(),
-		db:                opts.db,
+		sessionManager:      sessionManager,
+		status:              status,
+		resourceLoader:      resourceLoader,
+		ai:                  ai,
+		marshalingMutex:     sync.Mutex{},
+		statusMutex:         sync.Mutex{},
+		sessionWorkers:      opts.sessionWorkers,
+		logger:              opts.logger,
+		kFormat:             opts.kFormat,
+		scriptEngine:        opts.scriptEngine,
+		ExternalFunctions:   opts.externalFunctions,
+		ToolsDefinitions:    opts.toolsDefinitions,
+		vars:                initVars(),
+		db:                  opts.db,
+		arrayOffloadMinRows: opts.arrayOffloadMinRows,
+		arrayOffload:        opts.arrayOffload,
 	}
 }
 
@@ -758,6 +798,18 @@ func (r *Runner) newEvalScope() evaluators.EvalScope {
 	return scope.WithVars(r.vars)
 }
 
+// DB returns the internal database, or nil if none is configured.
 func (r *Runner) DB() *zealql.Database {
 	return r.db
+}
+
+// ArrayOffload returns true if array offload is enabled (see WithArrayOffload).
+func (r *Runner) ArrayOffload() bool {
+	return r.arrayOffload
+}
+
+// ArrayOffloadMinRows returns the minimum number of rows an array must have to be offloaded (see
+// WithArrayOffloadMinRows).
+func (r *Runner) ArrayOffloadMinRows() int {
+	return r.arrayOffloadMinRows
 }

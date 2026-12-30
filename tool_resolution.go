@@ -138,10 +138,15 @@ func (r ResolvedTools) Lookup(exposedName string) (ResolvedTool, bool) {
 }
 
 // Run runs the function the LLM called by its exposed name. If the name isn't among the exposed ones, it falls back
-// to the runner global resolution.
+// to the runner global resolution. Arrays in the result may be stored in the internal database, in which case
+// receipts are returned in their place (see offloadArrays).
 func (r ResolvedTools) Run(ctx *util.FragsContext, exposedName string, args map[string]any, runner ExportableRunner) (any, error) {
 	if rt, ok := r.Lookup(exposedName); ok {
-		return rt.Function.Run(ctx, args, runner)
+		out, err := rt.Function.Run(ctx, args, runner)
+		if err != nil {
+			return out, err
+		}
+		return r.offloadArrays(rt, args, out, runner), nil
 	}
 	return runner.RunFunction(ctx, exposedName, args)
 }

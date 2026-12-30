@@ -22,8 +22,8 @@ require (
 	github.com/fragshq/fragsfunctions/http v0.10.0
 	github.com/fragshq/fragsfunctions/postgres v0.10.0
 	github.com/fragshq/sesat2 v0.0.0-20260827100353-fe1285f5e381
-	github.com/fragshq/zealql v0.0.0-20261125163104-0eca2fd5c33b
-	github.com/google/jsonschema-go v0.4.3
+	github.com/fragshq/zealql v0.0.0-20261230083414-171d016d42f6
+	github.com/google/jsonschema-go v0.4.4
 	github.com/labstack/echo/v4 v4.16.6
 	github.com/mattn/go-isatty v0.0.24
 	github.com/modelcontextprotocol/go-sdk v1.8.0
@@ -60,7 +60,7 @@ require (
 	github.com/erikgeiser/coninput v0.0.0-20211004153227-1c3628e74d0f // indirect
 	github.com/expr-lang/expr v1.18.2 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
-	github.com/fragshq/fragsfunctions v0.7.0 // indirect
+	github.com/fragshq/fragsfunctions v0.8.0 // indirect
 	github.com/fsnotify/fsnotify v1.9.0 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect
 	github.com/getkin/kin-openapi v0.154.0 // indirect
@@ -144,7 +144,9 @@ require (
 	modernc.org/libc v1.80.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
-	modernc.org/sqlite v1.63.0 // indirect
+	modernc.org/sqlite v1.64.0 // indirect
 )
 
 replace github.com/fragshq/frags => ../
+
+replace github.com/fragshq/fragsfunctions/data => ../../fragsfunctions/data
